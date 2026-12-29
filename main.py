@@ -195,8 +195,11 @@ def live(key: str) -> int:
     held = {str(p.get("symbol", "")) for p in positions}
     chosen = pick(instruments, held, want)
     print(f"open={len(instruments)} held={len(held)} chosen={len(chosen)}")
-    if len(chosen) < 10:
-        print("fewer than 10 diversified contracts available; not trading", file=sys.stderr)
+    # A full race run needs at least 10 diversified contracts; a deliberate
+    # small probe run (ORDERS=1, to inspect the first fill price before
+    # committing the rest) only needs as many as it asked for.
+    if len(chosen) < min(10, want):
+        print("fewer diversified contracts available than requested; not trading", file=sys.stderr)
         return 1
 
     fills = 0
@@ -223,7 +226,7 @@ def live(key: str) -> int:
         if status.lower() in {"filled", "partially_filled", "partial"} or str(filled) not in {"", "0", "0.0"}:
             fills += 1
     print(f"tagged fills this run: {fills}/{len(chosen)}")
-    return 0 if fills >= 10 else 1
+    return 0 if fills >= min(10, len(chosen)) else 1
 
 
 def main() -> int:
